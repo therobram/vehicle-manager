@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestor de Vehículos</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      color: var(--primary);
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-info img {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+
+    .login-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 80vh;
+      text-align: center;
+    }
+
+    .login-container h1 {
+      font-size: 2rem;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+
+    .login-container p {
+      color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+
+    #app {
+      display: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .input-group {
+      margin-bottom: 16px;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    input[type="file"],
+    textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .file-input-wrapper {
+      position: relative;
+      display: inline-block;
+      width: 100%;
+    }
+
+    .file-input-wrapper input[type="file"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    .file-input-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .file-input-label:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .file-input-label.has-file {
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .file-input-label.dragging {
+      border-color: var(--primary);
+      background-color: rgba(37, 99, 235, 0.05);
+      color: var(--primary);
+    }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    .alert-success {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    .alert-error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .alert-info {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+    }
+
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .results-table th,
+    .results-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .results-table th {
+      background: var(--bg);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+
+    .results-table tr:hover {
+      background: var(--bg);
+    }
+
+    .vehicle-card {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .vehicle-card .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .vehicle-card .vin {
+      font-family: monospace;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .vehicle-card .details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .vehicle-card .detail-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .vehicle-card .detail-label {
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .comment-section {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .comment-section textarea {
+      min-height: 60px;
+      resize: vertical;
+    }
+
+    .comment-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 16px;
+      background: var(--bg);
+      border-radius: 8px;
+    }
+
+    .stat-item .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .stat-item .label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .actions-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 640px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .actions-bar {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Login Screen -->
+  <div id="login-screen" class="login-container">
+    <h1>🚗 Gestor de Vehículos</h1>
+    <p>Gestiona tu inventario de vehículos desde archivos Excel</p>
+    <div id="google-btn-container"></div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app">
+    <header>
+      <h1>🚗 Gestor de Vehículos</h1>
+      <div class="user-info">
+        <img id="user-avatar" src="" alt="Avatar">
+        <span id="user-name"></span>
+        <button class="btn btn-outline" onclick="logout()">Salir</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- Alerts -->
+      <div id="alerts"></div>
+
+      <!-- Stats -->
+      <div class="card">
+        <h2>📊 Resumen</h2>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="value" id="stat-total">-</div>
+            <div class="label">Vehículos</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced Dashboard -->
+      <div class="card dashboard-card">
+        <div class="dashboard-header">
+          <div class="dashboard-title">
+            <h2>📋 Tablero de Control</h2>
+            <span class="badge" id="results-count">0 Vehículos</span>
+          </div>
+          <div class="dashboard-actions">
+            <button class="btn btn-primary" onclick="window.fileInput.click()">
+              📤 Cargar Excel
+            </button>
+            <button class="btn btn-success" onclick="exportExcel()">
+              📥 Exportar
+            </button>
+            <button class="btn btn-danger" onclick="confirmDeleteAll()">
+              🗑️ Limpiar
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-container">
+          <div class="filter-item">
+            <label>📅 Desde</label>
+            <input type="date" id="filter-date-start" onchange="debouncedSearch()">
+          </div>
+          <div class="filter-item">
+            <label>📅 Hasta</label>
+            <input type="date" id="filter-date-end" onchange="debouncedSearch()">
+          </div>
+          <div class="filter-item">
+            <label>🚢 Nave</label>
+            <input type="text" id="filter-nave" placeholder="Ej: DIGNITY" oninput="debouncedSearch()">
+          </div>
+          <div class="filter-item">
+            <label>🏢 Marca</label>
+            <input type="text" id="filter-marca" placeholder="Ej: MERCEDES" oninput="debouncedSearch()">
+          </div>
+          <div class="filter-item">
+            <label>🔢 Pedido/VIN</label>
+            <input type="text" id="filter-q" placeholder="Buscar..." oninput="debouncedSearch()">
+          </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Marca</th>
+                <th>Modelo</th>
+                <th>Nave</th>
+                <th>VIN (6)</th>
+                <th>Pedido</th>
+                <th>Color</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="results-container">
+              <!-- Rows injected by JS -->
+            </tbody>
+          </table>
+          <div id="no-results" class="no-results hidden">
+            No se encontraron vehículos con estos filtros
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden Upload Form (invoked by button) -->
+      <form id="upload-form" style="display:none">
+        <input type="file" id="excel-file" accept=".xlsx,.xls" onchange="validateAndUpload(this)">
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Estado global
+    let authToken = null;
+    let currentUser = null;
+    let googleClientId = '';
+
+    // Inicialización
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Obtener configuración
+      try {
+        const res = await fetch('/api/config');
+        const config = await res.json();
+        googleClientId = config.googleClientId;
+
+        if (typeof google === 'undefined') {
+          console.error('Google One Tap script not loaded');
+          return;
+        }
+
+        // Inicializar Google Sign-In imperativamente
+        google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: handleCredentialResponse,
+          auto_select: false,
+          cancel_on_tap_outside: true
+        });
+
+        // Renderizar botón
+        const buttonDiv = document.getElementById('google-btn-container');
+        if (buttonDiv) {
+          google.accounts.id.renderButton(buttonDiv, {
+            type: 'standard',
+            theme: 'outline',
+            size: 'large',
+            text: 'signin_with',
+            shape: 'rectangular',
+            logo_alignment: 'left'
+          });
+        }
+
+        // Verificar sesión guardada
+        const savedToken = localStorage.getItem('authToken');
+        const savedUser = localStorage.getItem('user');
+
+        if (savedToken && savedUser) {
+          authToken = savedToken;
+          currentUser = JSON.parse(savedUser);
+          showApp();
+        }
+      } catch (error) {
+        console.error('Error cargando configuración:', error);
+      }
+    });
+
+    // Callback de Google Sign-In
+    function handleCredentialResponse(response) {
+      authToken = response.credential;
+
+      // Decodificar JWT para obtener info del usuario
+      const payload = JSON.parse(atob(response.credential.split('.')[1]));
+      currentUser = {
+        name: payload.name,
+        email: payload.email,
+        picture: payload.picture
+      };
+
+      // Guardar sesión
+      localStorage.setItem('authToken', authToken);
+      localStorage.setItem('user', JSON.stringify(currentUser));
+
+      showApp();
+    }
+
+    function showApp() {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+
+      // Mostrar info del usuario
+      document.getElementById('user-avatar').src = currentUser.picture || '';
+      document.getElementById('user-name').textContent = currentUser.name || currentUser.email;
+
+      // Cargar estadísticas
+      loadStats();
+    }
+
+    function logout() {
+      authToken = null;
+      currentUser = null;
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('user');
+
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'flex';
+
+      // Recargar para reiniciar Google Sign-In
+      location.reload();
+    }
+
+    // Helpers
+    function showAlert(message, type = 'info') {
+      const alertsContainer = document.getElementById('alerts');
+      const alert = document.createElement('div');
+      alert.className = `alert alert-${type}`;
+      alert.textContent = message;
+      alertsContainer.appendChild(alert);
+
+      setTimeout(() => alert.remove(), 5000);
+    }
+
+    function apiHeaders() {
+      return {
+        'Authorization': `Bearer ${authToken}`,
+        'Content-Type': 'application/json'
+      };
+    }
+
+    async function apiRequest(url, options = {}) {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          ...apiHeaders(),
+          ...options.headers
+        }
+      });
+
+      if (response.status === 401) {
+        logout();
+        throw new Error('Sesión expirada');
+      }
+
+      return response;
+    }
+
+    // Cargar estadísticas
+    async function loadStats() {
+      try {
+        const res = await apiRequest('/api/stats');
+        const data = await res.json();
+
+        document.getElementById('stat-total').textContent = data.total || 0;
+      } catch (error) {
+        console.error('Error cargando stats:', error);
+      }
+    }
+
+    // Upload Excel
+    function updateFileLabel(input) {
+      const label = document.getElementById('file-label');
+      if (input.files.length > 0) {
+        label.textContent = `📄 ${input.files[0].name}`;
+        label.classList.add('has-file');
+      } else {
+        label.textContent = '📄 Haz clic aquí para seleccionar tu Excel';
+        label.classList.remove('has-file');
+      }
+    }
+
+    // Drag and Drop Logic
+    const dropZone = document.querySelector('.file-input-wrapper');
+    const fileInput = document.getElementById('excel-file');
+    const fileLabel = document.getElementById('file-label');
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropZone.addEventListener(eventName, highlight, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, unhighlight, false);
+    });
+
+    function highlight(e) {
+      fileLabel.classList.add('dragging');
+    }
+
+    function unhighlight(e) {
+      fileLabel.classList.remove('dragging');
+    }
+
+    dropZone.addEventListener('drop', handleDrop, false);
+
+    function handleDrop(e) {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+
+      if (files.length) {
+        fileInput.files = files;
+        updateFileLabel(fileInput);
+      }
+    }
+
+    document.getElementById('upload-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const fileInput = document.getElementById('excel-file');
+      const btn = document.getElementById('upload-btn');
+
+      if (!fileInput.files.length) {
+        // Si no hay archivo, abrir el selector
+        fileInput.click();
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading"></span> Procesando...';
+
+      try {
+        const res = await fetch('/api/upload-excel', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${authToken}` },
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          showAlert(`✅ ${data.message}`, 'success');
+          fileInput.value = '';
+          updateFileLabel(fileInput);
+          loadStats();
+        } else {
+          showAlert(`❌ ${data.error}: ${data.message || ''}`, 'error');
+        }
+      } catch (error) {
+        showAlert(`❌ Error: ${error.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Subir y Procesar';
+      }
+    });
+
+    // Búsqueda
+    document.getElementById('search-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const vin = document.getElementById('search-vin').value.trim();
+
+      if (!vin) {
+        showAlert('Ingresa un VIN para buscar', 'error');
+        return;
+      }
+
+      try {
+        const res = await apiRequest(`/api/search?vin=${encodeURIComponent(vin)}`);
+        const data = await res.json();
+
+        displayResults(data.vehicles || []);
+      } catch (error) {
+        showAlert(`❌ Error: ${error.message}`, 'error');
+      }
+    });
+
+    // Mostrar resultados
+    function displayResults(vehicles) {
+      const section = document.getElementById('results-section');
+      const container = document.getElementById('results-container');
+      const countEl = document.getElementById('results-count');
+
+      countEl.textContent = vehicles.length;
+      section.style.display = 'block';
+
+      if (vehicles.length === 0) {
+        container.innerHTML = '<p style="color: var(--text-muted);">No se encontraron vehículos</p>';
+        return;
+      }
+
+      container.innerHTML = vehicles.map(v => `
+        <div class="vehicle-card" data-id="${v.id}">
+          <div class="header">
+            <div>
+              <div class="vin">${v.vinCompleto || v.serie || 'Sin VIN'}</div>
+              <small style="color: var(--text-muted);">VIN6: ${v.vin6}</small>
+            </div>
+            <span style="background: var(--primary); color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">
+              ${v.tipoVehiculo || 'N/A'}
+            </span>
+          </div>
+          
+          <div class="details">
+            <div class="detail-item">
+              <span class="detail-label">Pedido</span>
+              <span>${v.pedido || '-'}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Modelo</span>
+              <span>${v.modelo || '-'}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Color</span>
+              <span>${v.colorExterior || '-'}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Cajón</span>
+              <span>${v.cajon || '-'}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Despacho</span>
+              <span>${v.despacho || '-'}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Serie</span>
+              <span>${v.serie || '-'}</span>
+            </div>
+          </div>
+          
+          <div class="comment-section">
+            <label style="font-size: 12px; font-weight: 600; margin-bottom: 8px; display: block;">
+              💬 Comentario
+            </label>
+            <textarea 
+              id="comment-${v.id}" 
+              placeholder="Agregar comentario..."
+            >${v.comentario || ''}</textarea>
+            <div class="comment-actions">
+              <button class="btn btn-primary" onclick="saveComment('${v.id}')">
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Guardar comentario
+    async function saveComment(vehicleId) {
+      const textarea = document.getElementById(`comment-${vehicleId}`);
+      const comentario = textarea.value;
+
+      try {
+        const res = await apiRequest(`/api/comment/${vehicleId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ comentario })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          showAlert('✅ Comentario guardado', 'success');
+        } else {
+          showAlert(`❌ ${data.error}`, 'error');
+        }
+      } catch (error) {
+        showAlert(`❌ Error: ${error.message}`, 'error');
+      }
+    }
+
+    // Exportar Excel
+    async function exportExcel() {
+      try {
+        showAlert('📥 Generando Excel...', 'info');
+
+        const res = await fetch('/api/export-excel', {
+          headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.error || 'Error exportando');
+        }
+
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `vehiculos_${new Date().toISOString().split('T')[0]}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+
+        showAlert('✅ Excel descargado', 'success');
+      } catch (error) {
+        showAlert(`❌ ${error.message}`, 'error');
+      }
+    }
+
+    // Eliminar todos
+    async function confirmDeleteAll() {
+      if (!confirm('⚠️ ¿Estás seguro de eliminar TODOS los vehículos? Esta acción no se puede deshacer.')) {
+        return;
+      }
+
+      if (!confirm('⚠️ ÚLTIMA CONFIRMACIÓN: Se eliminarán todos los datos. ¿Continuar?')) {
+        return;
+      }
+
+      try {
+        const res = await apiRequest('/api/vehicles/all', {
+          method: 'DELETE'
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          showAlert(`✅ ${data.message}`, 'success');
+          loadStats();
+          document.getElementById('results-section').style.display = 'none';
+        } else {
+          showAlert(`❌ ${data.error}`, 'error');
+        }
+      } catch (error) {
+        showAlert(`❌ Error: ${error.message}`, 'error');
+      }
+    }
+  </script>
+</body>
+
+</html>
